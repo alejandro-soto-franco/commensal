@@ -172,3 +172,13 @@ result = receptor.decompose(observed_fold=94.0)
 - `mckeithan-1995-kin-pro-tce`, kinetic proofreading, for the T cell receptor
   architecture the case against kinetic proofreading rules out for TLR5.
 - `kemter-2023-com-bac-sig`, commensal signalling through TLR5 and AhR.
+
+### Released lifetime engine integration
+
+The 0.2.0 candidate uses the public Ermak 0.4.0 crate rather than a pinned
+Git revision. The checked lifetime-scaling path keeps escape/censor marks and
+refuses normalization to an unrestricted mean when any observation is
+right-censored. The older capped-sample API remains for compatibility, but
+does not identify an unobserved survival tail. The command-line analysis
+omits the sample-derived result if this check fails. No biological
+interpretation follows from finite synthetic lifetime controls alone.

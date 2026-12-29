@@ -14,3 +14,6 @@ pub mod consortium;
 pub mod receptor;
 
 pub use table::{Error, SequenceTable, Unique};
+
+/// Generic lifetime-sample admission and scaling.
+pub mod survival;

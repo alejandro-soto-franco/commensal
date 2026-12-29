@@ -49,5 +49,6 @@ mod encounter;
 pub use activation::{
     Construct, Decomposition, activation_probability, activation_probability_sampled, decompose,
     measured_constructs, required_dimer_lifetime, signalling_probability, survival_sample,
+    try_survival_sample,
 };
 pub use encounter::{KT_310K, assembly_rate, encounter_rate, occupancy};
