@@ -34,7 +34,10 @@ fn amplicon_flag_bimeras(
 ) -> Vec<bool> {
     let uniques: Vec<commensal::Unique> = uniques
         .into_iter()
-        .map(|(sequence, abundance)| commensal::Unique { sequence, abundance })
+        .map(|(sequence, abundance)| commensal::Unique {
+            sequence,
+            abundance,
+        })
         .collect();
     let options = commensal::amplicon::BimeraOptions {
         min_fold_parent_over_abundance: min_fold,
@@ -58,7 +61,10 @@ fn consortium_steady_state(py: Python<'_>, input: f64) -> PyResult<Py<PyAny>> {
 }
 
 /// A trajectory as two numpy arrays: times, and a three-column state.
-type Trajectory<'py> = (Bound<'py, numpy::PyArray1<f64>>, Bound<'py, numpy::PyArray2<f64>>);
+type Trajectory<'py> = (
+    Bound<'py, numpy::PyArray1<f64>>,
+    Bound<'py, numpy::PyArray2<f64>>,
+);
 
 /// A trajectory crosses as two numpy arrays, times and a three-column state,
 /// since a list of tuples that long is slow to build and slow to use.
@@ -115,6 +121,19 @@ fn receptor_decompose(py: Python<'_>, observed_fold: f64) -> PyResult<Py<PyAny>>
     Ok(out.into_any().unbind())
 }
 
+/// Rescale complete marked lifetime observations, rejecting right censoring.
+#[pyfunction]
+fn survival_rescale_uncensored(
+    observations: Vec<(usize, bool)>,
+    target_mean: f64,
+) -> PyResult<Vec<f64>> {
+    let marked = observations
+        .into_iter()
+        .map(|(steps, escaped)| commensal::survival::EscapeObservation { steps, escaped })
+        .collect::<Vec<_>>();
+    commensal::survival::rescale_uncensored(&marked, target_mean).map_err(PyValueError::new_err)
+}
+
 #[pymodule]
 fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
@@ -123,5 +142,6 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(consortium_steady_state, m)?)?;
     m.add_function(wrap_pyfunction!(consortium_simulate, m)?)?;
     m.add_function(wrap_pyfunction!(receptor_decompose, m)?)?;
+    m.add_function(wrap_pyfunction!(survival_rescale_uncensored, m)?)?;
     Ok(())
 }
