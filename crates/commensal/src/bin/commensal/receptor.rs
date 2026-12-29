@@ -2,7 +2,7 @@
 
 use commensal::receptor::{
     activation_probability, activation_probability_sampled, assembly_rate, decompose,
-    encounter_rate, measured_constructs, occupancy, required_dimer_lifetime, survival_sample,
+    encounter_rate, measured_constructs, occupancy, required_dimer_lifetime, try_survival_sample,
 };
 
 /// The D0 swap of Clasen et al. 2023: giving RhFlaB the D0 domain of FliC makes
@@ -75,8 +75,14 @@ pub fn run() {
     // The decomposition.
     let d = decompose(D0_SWAP_FOLD, stim, silent);
     println!("\nWhere the hundredfold of the D0 swap comes from");
-    println!("  observed                          {:>8.1}x", d.observed_fold);
-    println!("  the measured 1:1 lifetime supplies {:>7.2}x", d.monomer_fold);
+    println!(
+        "  observed                          {:>8.1}x",
+        d.observed_fold
+    );
+    println!(
+        "  the measured 1:1 lifetime supplies {:>7.2}x",
+        d.monomer_fold
+    );
     println!("  the 2:2 complex must supply       {:>8.1}x", d.dimer_fold);
     println!(
         "\nThe 1:1 kinetics account for {:.0}% of the gap on a log scale. D0 leaves binding\n\
@@ -95,7 +101,10 @@ pub fn run() {
 
     // What the 2:2 complex has to do, in seconds.
     println!("\nWhat the 2:2 lifetime has to be, for adaptor recruitment at k_sig");
-    println!("{:>12} {:>16} {:>16}", "k_sig (1/s)", "StFliC tau (s)", "RhFlaB tau (s)");
+    println!(
+        "{:>12} {:>16} {:>16}",
+        "k_sig (1/s)", "StFliC tau (s)", "RhFlaB tau (s)"
+    );
     for k_sig in [0.01_f64, 0.1, 1.0] {
         let a = required_dimer_lifetime(0.5, k_sig);
         let b = required_dimer_lifetime(0.5 / d.dimer_fold, k_sig);
@@ -109,18 +118,30 @@ pub fn run() {
         "construct", "closed form", "Brownian sample", "ratio"
     );
     for c in [stim, silent] {
-        let survival = survival_sample(c.k_off, 4.0, 4096, 20260831);
+        let survival = match try_survival_sample(c.k_off, 4.0, 4096, 20260831) {
+            Ok(sample) => sample,
+            Err(e) => {
+                eprintln!("Brownian sample omitted: {e}");
+                continue;
+            }
+        };
         let closed = activation_probability(1e-4, k_enc, c.k_off);
         let sampled = activation_probability_sampled(1e-4, k_enc, &survival);
         println!(
             "{:<12} {:>14.4} {:>16.4} {:>10.3}",
-            c.name, closed, sampled, sampled / closed
+            c.name,
+            closed,
+            sampled,
+            sampled / closed
         );
     }
 
     // The dose response the 2:2 architecture predicts.
     println!("\nAssembly rate against ligand, which goes as occupancy squared");
-    println!("{:>12} {:>12} {:>16} {:>10}", "ligand (nM)", "occupancy", "k_assembly (1/s)", "slope");
+    println!(
+        "{:>12} {:>12} {:>16} {:>10}",
+        "ligand (nM)", "occupancy", "k_assembly (1/s)", "slope"
+    );
     let mut previous: Option<(f64, f64)> = None;
     for ligand_nm in [0.1_f64, 1.0, 10.0, 100.0, 1000.0] {
         let ligand = ligand_nm * 1e-9;

@@ -14,6 +14,6 @@ name       = "_core"
 crate-type = ["cdylib"]
 
 [dependencies]
-commensal = { path = "../commensal", version = "0.1.0" }
+commensal = { path = "../commensal", version = "0.2.0" }
 pyo3      = { workspace = true }
 numpy     = { workspace = true }

@@ -1,4 +1,5 @@
-use ermak::kinetics::escape_times;
+use crate::survival::rescale_uncensored;
+use ermak::kinetics::{escape_observations, escape_times};
 
 /// One flagellin construct as measured by surface plasmon resonance against
 /// TLR5N14, the truncated ectodomain presenting the D1 sites alone.
@@ -34,10 +35,30 @@ impl Construct {
 #[must_use]
 pub fn measured_constructs() -> Vec<Construct> {
     vec![
-        Construct { name: "StFliC", k_on: 11_293.0, k_off: 1.925e-4, stimulatory: true },
-        Construct { name: "RhFlaB", k_on: 45_157.0, k_off: 5.547e-4, stimulatory: false },
-        Construct { name: "StFliC-PIM", k_on: 18_830.0, k_off: 1.100e-2, stimulatory: false },
-        Construct { name: "RhFlaB-PIM", k_on: 9_091.0, k_off: 6.907e-4, stimulatory: false },
+        Construct {
+            name: "StFliC",
+            k_on: 11_293.0,
+            k_off: 1.925e-4,
+            stimulatory: true,
+        },
+        Construct {
+            name: "RhFlaB",
+            k_on: 45_157.0,
+            k_off: 5.547e-4,
+            stimulatory: false,
+        },
+        Construct {
+            name: "StFliC-PIM",
+            k_on: 18_830.0,
+            k_off: 1.100e-2,
+            stimulatory: false,
+        },
+        Construct {
+            name: "RhFlaB-PIM",
+            k_on: 9_091.0,
+            k_off: 6.907e-4,
+            stimulatory: false,
+        },
     ]
 }
 
@@ -59,7 +80,10 @@ pub fn activation_probability(engagement: f64, k_enc: f64, k_off: f64) -> f64 {
 /// probability. This is the form to use when survival is not exponential.
 #[must_use]
 pub fn activation_probability_sampled(engagement: f64, k_enc: f64, survival: &[f64]) -> f64 {
-    assert!(!survival.is_empty(), "an empty survival sample decides nothing");
+    assert!(
+        !survival.is_empty(),
+        "an empty survival sample decides nothing"
+    );
     let productive = engagement * k_enc;
     survival
         .iter()
@@ -68,18 +92,30 @@ pub fn activation_probability_sampled(engagement: f64, k_enc: f64, survival: &[f
         / survival.len() as f64
 }
 
-/// A Brownian survival sample rescaled to a measured dissociation rate.
-///
-/// Brownian dynamics in a pocket gives the *shape* of the survival
-/// distribution, which is not exponential, and the measurement gives its
-/// timescale. Rescaling the sample so its mean is `1 / k_off` keeps both: the
-/// simulated non-exponentiality and the measured rate.
+/// Legacy Brownian sample with capped lifetimes rescaled to a supplied mean.
+/// This cannot distinguish a censor at the simulation horizon from an exit.
+/// Use [`try_survival_sample`] for an empirically uncensored sample.
 #[must_use]
 pub fn survival_sample(k_off: f64, barrier: f64, replicas: usize, seed: u64) -> Vec<f64> {
     let raw = escape_times(barrier, 1.0, 1.0, 1e-3, 400_000, replicas, seed);
     let mean = raw.iter().sum::<f64>() / raw.len() as f64;
     let scale = (1.0 / k_off) / mean;
     raw.into_iter().map(|t| t * scale).collect()
+}
+
+/// Rescale an empirically uncensored sample to a supplied mean. Refuses to
+/// erase the event marks or infer an unobserved tail from capped lifetimes.
+pub fn try_survival_sample(
+    k_off: f64,
+    barrier: f64,
+    replicas: usize,
+    seed: u64,
+) -> Result<Vec<f64>, String> {
+    if !k_off.is_finite() || k_off <= 0.0 || !(1.0 / k_off).is_finite() {
+        return Err("mean lifetime must be positive and finite".into());
+    }
+    let raw = escape_observations(barrier, 1.0, 1.0, 1e-3, 400_000, replicas, seed)?;
+    rescale_uncensored(&raw, 1.0 / k_off).map_err(str::to_owned)
 }
 
 /// How activation splits between the two lifetimes, for one pair of constructs.
@@ -144,8 +180,8 @@ pub fn signalling_probability(dimer_lifetime: f64, k_sig: f64) -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::super::encounter::encounter_rate;
+    use super::*;
 
     #[test]
     fn affinity_ranks_the_silent_flagellin_above_the_agonist() {
@@ -224,10 +260,24 @@ mod tests {
         // times sooner. Weak binding therefore cannot explain the silence,
         // which is what sends the model to complex lifetime instead.
         let constructs = measured_constructs();
-        let silent = constructs.iter().find(|c| !c.stimulatory).expect("a silent construct");
-        let stim = constructs.iter().find(|c| c.stimulatory).expect("a stimulatory construct");
-        assert!((silent.k_d() * 1e9 - 12.3).abs() < 0.1, "silent K_d {}", silent.k_d() * 1e9);
-        assert!((stim.k_d() * 1e9 - 17.1).abs() < 0.1, "stimulatory K_d {}", stim.k_d() * 1e9);
+        let silent = constructs
+            .iter()
+            .find(|c| !c.stimulatory)
+            .expect("a silent construct");
+        let stim = constructs
+            .iter()
+            .find(|c| c.stimulatory)
+            .expect("a stimulatory construct");
+        assert!(
+            (silent.k_d() * 1e9 - 12.3).abs() < 0.1,
+            "silent K_d {}",
+            silent.k_d() * 1e9
+        );
+        assert!(
+            (stim.k_d() * 1e9 - 17.1).abs() < 0.1,
+            "stimulatory K_d {}",
+            stim.k_d() * 1e9
+        );
         let ratio = silent.residence_s() / stim.residence_s();
         assert!((ratio - 0.347).abs() < 0.01, "lifetime ratio {ratio}");
         assert!(

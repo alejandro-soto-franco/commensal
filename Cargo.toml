@@ -3,9 +3,9 @@ resolver = "3"
 members  = ["crates/commensal", "crates/commensal-py"]
 
 [workspace.package]
-version      = "0.1.0"
+version      = "0.2.0"
 edition      = "2024"
-rust-version = "1.85"
+rust-version = "1.89"
 license      = "Apache-2.0"
 authors      = ["Alejandro Soto Franco <sotofranco.eng@gmail.com>"]
 repository   = "https://github.com/alejandro-soto-franco/commensal"
@@ -14,7 +14,7 @@ repository   = "https://github.com/alejandro-soto-franco/commensal"
 flate2     = "1"
 rayon      = "1"
 rustc-hash = "2"
-ermak      = { git = "https://github.com/alejandro-soto-franco/ermak", rev = "98e4b0b28c8b6d8df3d925dd64691bd4201be10c" }
+ermak      = "=0.4.0"
 pyo3       = { version = "0.28", features = ["extension-module", "abi3-py310"] }
 numpy      = "0.28"
 

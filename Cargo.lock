@@ -22,7 +22,7 @@ checksum = "9330f8b2ff13f34540b44e946ef35111825727b38d33286ef986142615121801"
 
 [[package]]
 name = "commensal"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ermak",
  "flate2",
@@ -32,7 +32,7 @@ dependencies = [
 
 [[package]]
 name = "commensal-py"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "commensal",
  "numpy",
@@ -81,8 +81,9 @@ checksum = "252afb9ae5eaa683babdc6a068b3f5726eb19e05070c731f9b2a23a7c3e8ed34"
 
 [[package]]
 name = "ermak"
-version = "0.3.0"
-source = "git+https://github.com/alejandro-soto-franco/ermak?rev=98e4b0b28c8b6d8df3d925dd64691bd4201be10c#98e4b0b28c8b6d8df3d925dd64691bd4201be10c"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5d90ecc14353434a412a9105ec094356db1326be7c116b53c20f82a3bb79d7e8"
 dependencies = [
  "rand",
  "rand_distr",
