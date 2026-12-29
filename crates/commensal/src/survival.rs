@@ -1,6 +1,6 @@
 //! Generic lifetime scaling from marked finite-horizon observations.
 //! A right-censored duration is a lower bound, not an event time.
-use ermak::kinetics::EscapeObservation;
+pub use ermak::kinetics::EscapeObservation;
 
 /// Rescale complete observed step counts to an externally supplied mean.
 /// This is a model normalization, not an estimator of an unobserved tail.
