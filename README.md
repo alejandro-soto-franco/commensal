@@ -1,7 +1,10 @@
 # commensal
 
-Gut commensal analysis: amplicon sequences, consortium dynamics and host
-receptor kinetics, in Rust with Python bindings.
+![Rust · Python](https://img.shields.io/badge/Rust-Python-26675f?style=flat-square)
+
+Commensal groups three kinds of analysis in one Rust library with Python bindings. The modules cover amplicon sequence data, population dynamics in a chemostat and receptor kinetics. The comparison with dada2 reports where the outputs agree and where they differ.
+
+[Modules](#modules) · [Running the binary](#running-the-binary) · [Sources](#sources)
 
 ## Overview
 
